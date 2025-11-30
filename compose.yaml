@@ -1,0 +1,62 @@
+services:
+  keycloak_db:
+    container_name: keycloak_db
+    image: postgres:17.6-alpine
+    shm_size: 128mb
+    restart: always
+    volumes:
+      - kc-db-data:/var/lib/postgresql/data
+    networks:
+      - app
+    environment:
+      POSTGRES_DB: ${KC_DB_NAME}
+      POSTGRES_USER: ${KC_DB_USER}
+      POSTGRES_PASSWORD: ${KC_DB_PASSWORD}
+      PGPORT: ${KC_DB_PORT}
+    ports:
+      - "${KC_DB_PORT}:${KC_DB_PORT}"
+  app_db:
+    container_name: app_db
+    image: postgres:17.6-alpine
+    shm_size: 128mb
+    restart: always
+    volumes:
+      - app-db-data:/var/lib/postgresql/data
+    networks:
+      - app
+    environment:
+      POSTGRES_DB: ${APP_DB_NAME}
+      POSTGRES_USER: ${APP_DB_USER}
+      POSTGRES_PASSWORD: ${APP_DB_PASSWORD}
+      PGPORT: ${APP_DB_PORT}
+    ports:
+      - "${APP_DB_PORT}:${APP_DB_PORT}"
+  keycloak:
+    container_name: keycloak
+    image: quay.io/keycloak/keycloak:26.4.2
+    restart: always
+    command:
+      - start-dev
+    environment:
+      KC_HOSTNAME: http://localhost:${KC_HTTP_PORT}
+      KC_HTTP_PORT: ${KC_HTTP_PORT}
+      KC_HEALTH_ENABLED: true
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak_db:${KC_DB_PORT}/${KC_DB_NAME}
+      KC_DB_USER: ${KC_DB_USER}
+      KC_DB_PASSWORD: ${KC_DB_PASSWORD}
+      KC_USERS: realm_file
+    depends_on:
+      - keycloak_db
+    networks:
+      - app
+    ports:
+      - "${KC_HTTP_PORT}:${KC_HTTP_PORT}"
+
+volumes:
+  kc-db-data:
+  app-db-data:
+networks:
+  app:
